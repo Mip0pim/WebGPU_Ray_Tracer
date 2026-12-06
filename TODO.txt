@@ -23,9 +23,9 @@ Possible states:
     - Check collision with triangle DONE
     - Manage multiple triangles DONE
 
-5 Shading
-    - Add first illumination
-    - Add first shadows
+5 Shading DONE
+    - Add first illumination DONE
+    - Add first shadows DONE
 
 6 Materials
     - Diffuse material

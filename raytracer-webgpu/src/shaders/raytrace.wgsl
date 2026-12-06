@@ -21,9 +21,15 @@ struct HitInfo {
   u: f32,             // barycentric coordinate u
   v: f32,             // barycentric coordinate v
   color: vec3<f32>,   // color of the triangle that was hit
+  normal: vec3<f32>,  // normal of the triangle that was hit
 }
 
 // ---------- FUNCTIONS ----------
+
+// light direction (normalized)
+fn light_direction() -> vec3<f32> {
+  return normalize(vec3<f32>(-0.5, 1.0, 0.8));
+}
 
 // ¿where is the ray point at distance t?
 fn ray_at(ray: Ray, t: f32) -> vec3<f32> {
@@ -55,6 +61,7 @@ fn hit_triangle(ray: Ray, tri: Triangle) -> HitInfo {
   miss.u = 0.0;
   miss.v = 0.0;
   miss.color = vec3<f32>(0.0);
+  miss.normal = vec3<f32>(0.0);// normal is not used when there is no hit  
 
   let e1 = tri.v1 - tri.v0;
   let e2 = tri.v2 - tri.v0;
@@ -83,13 +90,42 @@ fn hit_triangle(ray: Ray, tri: Triangle) -> HitInfo {
     return miss;
   }
 
+  //calculate the normal of the triangle
+  var normal = normalize(cross(e1, e2));// normal is the cross product of the two edges of the triangle
+  if (dot(normal, ray.direction) > 0.0) {// if the normal is facing the ray, flip it (pointing away from the camera)
+    normal = -normal;
+  }
+
   var result: HitInfo;
   result.hit = true;
   result.t = t;
   result.u = u;
   result.v = v;
   result.color = tri.color;
+  result.normal = normal;
   return result;
+}
+
+// simple shading: ambient + diffuse + shadows
+fn shade(ray: Ray, hit: HitInfo) -> vec3<f32> {
+  let point = ray_at(ray, hit.t);
+  let normal = hit.normal;
+  let to_light = light_direction();
+
+  let ambient = 0.2;// miniminum ambient light
+  let diffuse = max(dot(normal, to_light), 0.0);// Lambertian diffuse
+
+  var shadow_ray: Ray;
+  shadow_ray.origin = point + normal * 0.001;
+  shadow_ray.direction = to_light;
+
+  var visibility = 1.0;
+  if (trace(shadow_ray).hit) {// trace a ray from the hit point to the light source, if it hits something, then the point is in shadow
+    visibility = 0.0;
+  }
+
+  let intensity = ambient + (1.0 - ambient) * diffuse * visibility;// final intensity
+  return hit.color * intensity;
 }
 
 // find the closest triangle hit by the ray
@@ -126,9 +162,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
 
   let result = trace(ray);// closest triangle hit by the ray
 
-  var color: vec3<f32>;// calculate color
+  var color: vec3<f32>;
   if (result.hit) {
-    color = result.color;
+    color = shade(ray, result);// shade the hit point
   } else {
     color = background(ray);
   }
