@@ -1,0 +1,49 @@
+This a TODO list, divided in section in order to archive a WebGPU Ray Tracer:
+Possible states:
+- DONE: already finish
+- DOING: working in it
+
+1 Proyect setup DONE
+    - Create proyect DONE
+    - Create repository DONE
+    - Install dependencies DONE
+    - First empty canvas DONE
+
+2 Pipeline configuration DONE
+    - Create pipeline DONE
+    - First compute shader DONE
+
+3 Basic Ray Tracer
+    - Create Ray class/structure
+    - Launch 1 ray per pixel in canvas DONE
+    - Paint canvas with a degraded DONE
+
+4 First triangles
+    - Create Triangle class/structure
+    - Check collision with triangle
+    - Delete sphere related code (will work only with triangles)
+    - Manage multiple triangles
+
+5 Shading
+    - Add first illumination
+    - Add first shadows
+
+6 Materials
+    - Diffuse material
+    - Metallic material
+    - Transparent material
+
+7 OBJ reader
+    - Read OBJ files
+    - Save file data (triangles)
+
+8 OBJ render
+    - Paint geometry from OBJ files
+
+9 Interactive camera
+    - Move camera with keys
+    - Rotate camera with mouse
+
+10 BVH?
+
+11 Textures?
