@@ -1,4 +1,5 @@
 @group(0) @binding(0) var outputTex: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(1) var<storage, read> triangles: array<Triangle>;
 
 // ---------- ESTRUCTURES ----------
 
@@ -11,13 +12,15 @@ struct Triangle {
   v0: vec3<f32>,
   v1: vec3<f32>,
   v2: vec3<f32>,
+  color: vec3<f32>
 }
 
 struct HitInfo {
-  hit: bool,    // ¿hit?
-  t: f32,       // distance from hit
-  u: f32,       // barycentric coordinate u
-  v: f32,       // barycentric coordinate v
+  hit: bool,          // ¿hit?
+  t: f32,             // distance from hit
+  u: f32,             // barycentric coordinate u
+  v: f32,             // barycentric coordinate v
+  color: vec3<f32>,   // color of the triangle that was hit
 }
 
 // ---------- FUNCTIONS ----------
@@ -51,6 +54,7 @@ fn hit_triangle(ray: Ray, tri: Triangle) -> HitInfo {
   miss.t = -1.0;
   miss.u = 0.0;
   miss.v = 0.0;
+  miss.color = vec3<f32>(0.0);
 
   let e1 = tri.v1 - tri.v0;
   let e2 = tri.v2 - tri.v0;
@@ -84,13 +88,29 @@ fn hit_triangle(ray: Ray, tri: Triangle) -> HitInfo {
   result.t = t;
   result.u = u;
   result.v = v;
+  result.color = tri.color;
   return result;
+}
+
+// find the closest triangle hit by the ray
+fn trace(ray: Ray) -> HitInfo {
+  var closest: HitInfo;
+  closest.hit = false;
+  closest.t = 1e30;   // "infinity": any real hit will be closer
+
+  let count = arrayLength(&triangles);
+  for (var i = 0u; i < count; i++) {
+    let result = hit_triangle(ray, triangles[i]);
+    if (result.hit && result.t < closest.t) {
+      closest = result;
+    }
+  }
+  return closest;
 }
 
 // background color based on ray direction
 fn background(ray: Ray) -> vec3<f32> {
-  let t = 0.5 * (ray.direction.y + 1.0);
-  return mix(vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(0.5, 0.7, 1.0), t);
+  return vec3<f32>(0.53, 0.81, 0.92);
 }
 
 // ---------- MAIN ----------
@@ -104,17 +124,11 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
 
   let ray = camera_ray(id.xy, size);// get the ray from the camera through the pixel
 
-  let tri = Triangle(// define a triangle in the scene (hardcoded)
-    vec3<f32>(-1.0, -0.8, -3.0),
-    vec3<f32>( 1.0, -0.8, -3.0),
-    vec3<f32>( 0.0,  0.9, -3.0)
-  );
-
-  let result = hit_triangle(ray, tri);
+  let result = trace(ray);// closest triangle hit by the ray
 
   var color: vec3<f32>;// calculate color
   if (result.hit) {
-    color = vec3<f32>(1.0 - result.u - result.v, result.u, result.v);
+    color = result.color;
   } else {
     color = background(ray);
   }

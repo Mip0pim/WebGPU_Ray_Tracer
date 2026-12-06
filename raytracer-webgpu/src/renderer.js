@@ -1,9 +1,8 @@
 import raytraceCode from "./shaders/raytrace.wgsl?raw";
 import displayCode from "./shaders/display.wgsl?raw";
 
-// create a renderer that uses a compute shader to raytrace and a render pipeline to display the result
-export function createRenderer({ device, context, format, width, height }) {
-  // texture to store the raytraced image
+export function createRenderer({ device, context, format, width, height, sceneData }) {
+  // texture to store the output of the ray tracing
   const outputTexture = device.createTexture({
     size: [width, height],
     format: "rgba8unorm",
@@ -11,7 +10,14 @@ export function createRenderer({ device, context, format, width, height }) {
   });
   const outputView = outputTexture.createView();
 
-  // compute pipeline (raytrace the scene)
+  // triangle buffer to store the scene data
+  const triangleBuffer = device.createBuffer({
+    size: sceneData.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(triangleBuffer, 0, sceneData);
+
+  // compute pipeline (ray tracing)
   const computePipeline = device.createComputePipeline({
     layout: "auto",
     compute: {
@@ -21,10 +27,13 @@ export function createRenderer({ device, context, format, width, height }) {
   });
   const computeBindGroup = device.createBindGroup({
     layout: computePipeline.getBindGroupLayout(0),
-    entries: [{ binding: 0, resource: outputView }],
+    entries: [
+      { binding: 0, resource: outputView },
+      { binding: 1, resource: { buffer: triangleBuffer } },
+    ],
   });
 
-  // render pipeline (display the raytraced image)
+  // render pipeline (display the output texture)
   const displayModule = device.createShaderModule({ code: displayCode });
   const displayPipeline = device.createRenderPipeline({
     layout: "auto",
@@ -37,7 +46,7 @@ export function createRenderer({ device, context, format, width, height }) {
     entries: [{ binding: 0, resource: outputView }],
   });
 
-  // draw the raytraced image to the canvas
+  // main render function
   function render() {
     const encoder = device.createCommandEncoder();
 
@@ -47,6 +56,7 @@ export function createRenderer({ device, context, format, width, height }) {
     computePass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
     computePass.end();
 
+    // render pass to display the output texture
     const renderPass = encoder.beginRenderPass({
       colorAttachments: [
         {
