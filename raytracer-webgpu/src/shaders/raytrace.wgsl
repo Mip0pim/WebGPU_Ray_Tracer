@@ -1,5 +1,6 @@
 @group(0) @binding(0) var outputTex: texture_storage_2d<rgba8unorm, write>;
 @group(0) @binding(1) var<storage, read> triangles: array<Triangle>;
+@group(0) @binding(2) var<storage, read> lights: array<Light>;
 
 // ---------- ESTRUCTURES ----------
 
@@ -24,12 +25,12 @@ struct HitInfo {
   normal: vec3<f32>,  // normal of the triangle that was hit
 }
 
-// ---------- FUNCTIONS ----------
-
-// light direction (normalized)
-fn light_direction() -> vec3<f32> {
-  return normalize(vec3<f32>(-0.5, 1.0, 0.8));
+struct Light {
+  direction: vec3<f32>,
+  color: vec3<f32>
 }
+
+// ---------- FUNCTIONS ----------
 
 // ¿where is the ray point at distance t?
 fn ray_at(ray: Ray, t: f32) -> vec3<f32> {
@@ -110,22 +111,27 @@ fn hit_triangle(ray: Ray, tri: Triangle) -> HitInfo {
 fn shade(ray: Ray, hit: HitInfo) -> vec3<f32> {
   let point = ray_at(ray, hit.t);
   let normal = hit.normal;
-  let to_light = light_direction();
 
-  let ambient = 0.2;// miniminum ambient light
-  let diffuse = max(dot(normal, to_light), 0.0);// Lambertian diffuse
+  let ambient = vec3<f32>(0.2);
+  var light_total = vec3<f32>(0.0);
 
-  var shadow_ray: Ray;
-  shadow_ray.origin = point + normal * 0.001;
-  shadow_ray.direction = to_light;
+  for (var i = 0u; i < arrayLength(&lights); i++) {
+    let light = lights[i];
 
-  var visibility = 1.0;
-  if (trace(shadow_ray).hit) {// trace a ray from the hit point to the light source, if it hits something, then the point is in shadow
-    visibility = 0.0;
+    let diffuse = max(dot(normal, light.direction), 0.0);
+
+    // shadow ray towards THIS light
+    var shadow_ray: Ray;
+    shadow_ray.origin = point + normal * 0.001;
+    shadow_ray.direction = light.direction;
+
+    if (!trace(shadow_ray).hit) {
+      light_total += light.color * diffuse;
+    }
   }
 
-  let intensity = ambient + (1.0 - ambient) * diffuse * visibility;// final intensity
-  return hit.color * intensity;
+  let final_color = hit.color * (ambient + light_total);
+  return min(final_color, vec3<f32>(1.0));   // never exceed 1.0
 }
 
 // find the closest triangle hit by the ray

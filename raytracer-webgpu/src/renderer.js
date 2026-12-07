@@ -1,7 +1,7 @@
 import raytraceCode from "./shaders/raytrace.wgsl?raw";
 import displayCode from "./shaders/display.wgsl?raw";
 
-export function createRenderer({ device, context, format, width, height, sceneData }) {
+export function createRenderer({ device, context, format, width, height, sceneData, lightData }) {
   // texture to store the output of the ray tracing
   const outputTexture = device.createTexture({
     size: [width, height],
@@ -17,6 +17,13 @@ export function createRenderer({ device, context, format, width, height, sceneDa
   });
   device.queue.writeBuffer(triangleBuffer, 0, sceneData);
 
+  // light buffer to store the light data
+  const lightBuffer = device.createBuffer({
+    size: lightData.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(lightBuffer, 0, lightData);
+
   // compute pipeline (ray tracing)
   const computePipeline = device.createComputePipeline({
     layout: "auto",
@@ -30,6 +37,7 @@ export function createRenderer({ device, context, format, width, height, sceneDa
     entries: [
       { binding: 0, resource: outputView },
       { binding: 1, resource: { buffer: triangleBuffer } },
+      { binding: 2, resource: { buffer: lightBuffer } },
     ],
   });
 

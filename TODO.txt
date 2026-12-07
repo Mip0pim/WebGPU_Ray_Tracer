@@ -26,6 +26,7 @@ Possible states:
 5 Shading DONE
     - Add first illumination DONE
     - Add first shadows DONE
+    - Multiple lights DONE
 
 6 Materials
     - Diffuse material

@@ -18,6 +18,20 @@ export class Triangle {
   }
 }
 
+export class Light {
+  constructor(position, color) {
+    this.position = position;
+    this.color = color;
+  }
+
+  writeTo(data, offset) {
+    data.set(this.position, offset);
+    data.set(this.color, offset + 4);
+  }
+}
+
+// ---------- SCENE DATA ----------
+
 // multiple triangles
 const triangles = [
   new Triangle([-4, -2.5, -6], [4, -2.5, -6], [0, 3, -6], [0.85, 0.2, 0.2]),
@@ -30,9 +44,23 @@ const triangles = [
   new Triangle([-50, -2.6, 5], [50, -2.6, -60], [-50, -2.6, -60], [0.8, 0.8, 0.8]),
 ];
 
+// light source
+const light = [
+  new Light([-0.5, 1.0, 0.8], [0.8, 0.0, 0.0]),
+  new Light([1.0, 0.6, 0.4], [0.0, 0.8, 0.0]),
+  new Light([-1.0, 0.6, 0.4], [0.0, 0.0, 0.8]),
+];
+
+
 // create a Float32Array containing all the triangle data
 export function createSceneData() {
   const data = new Float32Array(triangles.length * Triangle.FLOATS);
   triangles.forEach((tri, i) => tri.writeTo(data, i * Triangle.FLOATS));
+  return data;
+}
+
+export function createLightData() {
+  const data = new Float32Array(light.length * 8);
+  light.forEach((l, i) => l.writeTo(data, i * 8));
   return data;
 }

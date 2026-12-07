@@ -1,6 +1,7 @@
 import { initGPU } from "./gpu.js";
 import { createRenderer } from "./renderer.js";
 import { createSceneData } from "./scene.js";
+import { createLightData } from "./scene.js";
 
 const WIDTH = 800;
 const HEIGHT = 450;
@@ -10,7 +11,8 @@ async function main() {
   const { device, context, format } = await initGPU(canvas);
 
   const sceneData = createSceneData();
-  const renderer = createRenderer({ device, context, format, width: WIDTH, height: HEIGHT, sceneData });
+  const lightData = createLightData();
+  const renderer = createRenderer({ device, context, format, width: WIDTH, height: HEIGHT, sceneData, lightData });
   renderer.render();
 }
 
